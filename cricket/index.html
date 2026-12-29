@@ -286,6 +286,8 @@ body:is(.viewer,.scorer) .folder{grid-template-columns:1fr}
 (()=>{const CFG="__CFG__",cfg=typeof CFG==='object'?CFG:{},API=location.hostname==='localhost'?'api':'https:/'+'/script.google.com/macros/s/AKfycbwDfoYpSex3pDu0jp6030HWkfVAyx0hgSksO02V79wLJmAcmLOlZ6pb8DA1jHPff-Hu/exec';
 const q=id=>document.getElementById(id),LS=localStorage,set=Storage.prototype.setItem;
 const put=(k,v)=>{try{set.call(LS,k,v)}catch(e){}},read=k=>{try{return LS.getItem(k)||''}catch(e){return ''}};
+if(!read('gcV2')){try{const l=TS.list.map((t,i)=>i===TS.cur?snap():fill(t));if(players.length||matches.length||L||l.some((t,i)=>i&&(t.name!=='CPL'||(t.matches||[]).length||(t.fx||[]).length||t.live||t.names.some((n,j)=>n!=='Team '+(j+1)))))put('gcOld',JSON.stringify({players,names,matches,L,TS:{cur:TS.cur,list:l}}))}catch(e){}put('gcV2','1')}
+if(read('gcOld')){const b=document.createElement('button');b.type='button';b.id='old';b.textContent='⬇️ Download old scores saved on this phone';b.style.cssText='width:100%;margin-top:14px';b.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([read('gcOld')],{type:'application/json'}));a.download='mkn_cric_old_scores.json';a.click()};q('add').append(b)}
 let key=read('gcKey'),role=key&&read('gcRole')||'viewer',S={},dirty=false,busy=false,applying=false,timer,loop,edits=0;
 if(key&&role!=='viewer'){try{S=JSON.parse(read('gcBase')||'{}')}catch(e){S={}}dirty=read('gcDirty')==='1'&&!!Object.keys(S).length;if(!dirty)S={}}
 const gs=window.google&&google.script&&google.script.run;
