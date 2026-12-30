@@ -49,3 +49,5 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:600;margin:16px 0 2px;pa
 .mt .l em{white-space:pre}
 
 .ask{padding:14px 0 4px;border-bottom:1px solid var(--line)}.ask p{overflow-wrap:anywhere}.ask small{display:block}.ask .acts{margin:10px 0}#nav a{position:relative}.bdg{position:absolute;top:0;left:calc(50% + 6px);min-width:20px;height:20px;border-radius:10px;background:var(--out);color:#fff;font-size:14px;line-height:22px;padding:0 5px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.brand{font-size:23px;display:flex;align-items:center;gap:9px}.brand svg{width:27px;height:30px;flex:none}main:focus{outline:none}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:30;background:var(--ball);color:var(--ink);padding:12px 16px;border-radius:6px}
