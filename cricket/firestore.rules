@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function admin() { return me() && request.auth.token.email == 'mknrealestateproperties@gmail.com' && request.auth.token.email_verified; }
+    function d() { return request.resource.data; }
+    function text(v, n) { return v is string && v.size() > 0 && v.size() <= n; }
+
+    match /users/{u} {
+      allow read: if true;
+      allow create, update: if me() && uid() == u && d().keys().hasOnly(['name','nameKey','city','cityKey','role','bat','bowl','photo','sports']) && d().sports is list && d().sports.size() <= 12
+        && text(d().name, 40) && text(d().nameKey, 60) && d().city is string && d().city.size() <= 40 && d().photo is string && d().photo.size() <= 300;
+      allow delete: if me() && (uid() == u || admin());
+      match /blocked/{b} {
+        allow read, delete: if me() && uid() == u;
+        allow create, update: if me() && uid() == u && d().keys().hasOnly(['name']) && text(d().name, 40);
+      }
+    }
+
+    // rough places of adults who chose to be found, seen only by others who chose the same
+    match /near/{n} {
+      allow read: if me() && (n == uid() || exists(/databases/$(db)/documents/near/$(uid())));
+      allow create, update: if me() && d().owner == uid() && d().adult == true
+        && d().keys().hasOnly(['owner','name','photo','sports','city','adult','la','lo','ex','cell','team'])
+        && text(d().name, 40) && text(d().city, 40) && d().photo is string && d().photo.size() <= 300 && d().sports is list && d().sports.size() <= 12
+        && d().la is number && d().lo is number && d().ex is bool && text(d().cell, 12)
+        && ((n == uid() && !('team' in d())) || (n == 't_' + d().team && getAfter(/databases/$(db)/documents/teams/$(d().team)).data.owner == uid()));
+      allow delete: if me() && (n == uid() || resource == null || resource.data.owner == uid() || admin());
+    }
+
+    // one request from one adult player to another, private to the two of them
+    match /asks/{a} {
+      allow read: if me() && (resource.data.from == uid() || resource.data.to == uid());
+      allow create: if me() && d().from == uid() && d().to != uid() && a == uid() + '_' + d().to && d().status == 'sent'
+        && d().keys().hasOnly(['from','to','fromName','toName','sport','text','wa','status','at','team','teamName'])
+        && text(d().fromName, 40) && text(d().toName, 40) && text(d().sport, 20) && text(d().text, 200) && d().wa.matches('[0-9]{11,15}') && text(d().at, 20)
+        && d().team is string && d().team.size() <= 40 && d().teamName is string && d().teamName.size() <= 40
+        && exists(/databases/$(db)/documents/near/$(uid())) && exists(/databases/$(db)/documents/near/$(d().to))
+        && !exists(/databases/$(db)/documents/users/$(d().to)/blocked/$(uid()));
+      allow update: if me() && resource.data.to == uid() && d().diff(resource.data).affectedKeys().hasOnly(['status','wa'])
+        && ((d().status == 'yes' && d().wa == resource.data.wa) || (d().status == 'no' && d().wa == ''));
+      allow delete: if me() && (resource.data.to == uid() || resource.data.from == uid());
+    }
+
+    match /teams/{t} {
+      function ok() { return text(d().name, 40) && text(d().city, 40) && d().players is list && d().players.size() <= 40 && d().uids is list && d().uids.size() <= 40; }
+      allow read: if true;
+      allow create: if me() && d().owner == uid() && ok();
+      allow update: if me() && resource.data.owner == uid() && d().owner == uid() && ok();
+      allow delete: if me() && (resource.data.owner == uid() || admin());
+      match /requests/{r} {
+        function owner() { return get(/databases/$(db)/documents/teams/$(t)).data.owner == uid(); }
+        allow read, delete: if me() && (r == uid() || owner());
+        allow create, update: if me() && r == uid() && d().keys().hasOnly(['name']) && text(d().name, 40);
+      }
+    }
+
+    match /tournaments/{t} {
+      function ok() { return text(d().name, 60) && text(d().city, 40) && d().teams is list && d().teams.size() <= 64; }
+      allow read: if true;
+      allow create: if me() && d().owner == uid() && ok();
+      allow update: if me() && resource.data.owner == uid() && d().owner == uid() && ok();
+      allow delete: if me() && (resource.data.owner == uid() || admin());
+      match /requests/{r} {
+        function owner() { return get(/databases/$(db)/documents/tournaments/$(t)).data.owner == uid(); }
+        allow read, delete: if me() && (resource.data.by == uid() || owner());
+        allow create, update: if me() && d().keys().hasOnly(['by','name']) && d().by == uid() && text(d().name, 40)
+          && get(/databases/$(db)/documents/teams/$(r)).data.owner == uid();
+      }
+    }
+
+    match /matches/{m} {
+      function ok() { return d().teams is list && d().teams.size() == 2 && text(d().city, 40) && d().overs is int && d().overs >= 0 && text(d().sport, 20) && d().overs <= 50
+        && d().status in ['upcoming','live','done'] && d().scorers is list && d().scorers.size() <= 10 && d().uids is list && d().uids.size() <= 60; }
+      function canScore(x) { return me() && (x.owner == uid() || uid() in x.scorers); }
+      allow read: if true;
+      allow create: if me() && d().owner == uid() && ok();
+      allow update: if canScore(resource.data) && d().owner == resource.data.owner && ok()
+        && (resource.data.owner == uid() || d().scorers == resource.data.scorers);
+      allow delete: if me() && (resource.data.owner == uid() || admin());
+      match /data/{x} {
+        allow read: if true;
+        allow create, update: if canScore(getAfter(/databases/$(db)/documents/matches/$(m)).data) && x == 'score' && d().ev is list && d().ev.size() <= 1500;
+        allow delete: if me() && (get(/databases/$(db)/documents/matches/$(m)).data.owner == uid() || admin());
+      }
+      match /requests/{r} {
+        function owner() { return get(/databases/$(db)/documents/matches/$(m)).data.owner == uid(); }
+        allow read, delete: if me() && (r == uid() || owner());
+        allow create, update: if me() && r == uid() && d().keys().hasOnly(['name']) && text(d().name, 40);
+      }
+    }
+
+    match /reports/{r} {
+      allow create: if me() && d().by == uid() && d().keys().hasOnly(['by','what','why','at']) && text(d().what, 120) && text(d().why, 300);
+      allow read, delete: if admin();
+    }
+  }
+}
