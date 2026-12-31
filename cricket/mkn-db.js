@@ -1,5 +1,5 @@
 // MKN Gully Cric database (Firebase). Same questions and answers as the old Google Sheet server, so the app itself did not change.
-import { FIREBASE, ADMIN, OLD } from './mkn-config.js';
+import { FIREBASE, ADMIN, OWNER, OLD } from './mkn-config.js?4';
 const V = 'https://www.gstatic.com/firebasejs/13.5.1/', ROLES = ['Batsman', 'Bowler', 'All-rounder', 'Wicketkeeper'];
 const fail = (msg, code) => { throw Object.assign(new Error(msg), { code }); };
 export async function open(changed) {
@@ -13,11 +13,12 @@ export async function open(changed) {
     if (!s.metadata.fromCache) ok(); changed();
   }, no); }); p.catch(() => {}); return [p, () => off()]; };
   let pub; const start = () => pub = pub || (() => { const a = listen('parts', parts), b = listen('regs', regs); const p = Promise.all([a[0], b[0]]); p.catch(() => { pub = null; }); return p; })();
-  const authReady = new Promise(ok => U.onAuthStateChanged(auth, u => { const my = ++n; stop.forEach(f => f()); stop = []; phones.clear(); regPhones.clear(); user = u; role = 'viewer';
-    priv = (async () => { if (!u || !u.emailVerified) return; const mail = (u.email || '').toLowerCase(); let r = 'viewer';
-      if (mail === ADMIN) r = 'admin'; else if ((await F.getDoc(doc('scorers', mail)).catch(() => null))?.exists()) r = 'scorer';
+  const check = u => { const my = ++n; stop.forEach(f => f()); stop = []; phones.clear(); regPhones.clear(); user = u; role = 'viewer';
+    priv = (async () => { if (!u) return; const mail = (u.email || '').toLowerCase(); let r = 'viewer';
+      if (mail === OWNER) { if ((await F.getDoc(doc('owner', 'admin')).catch(() => null))?.data()?.uid === u.uid) r = 'admin'; } else if (!u.emailVerified) return; else if (mail === ADMIN) r = 'admin'; else if ((await F.getDoc(doc('scorers', mail)).catch(() => null))?.exists()) r = 'scorer';
       if (my !== n) return; if (r === 'admin') { const a = listen('phones', phones), b = listen('regPhones', regPhones); stop = [a[1], b[1]]; await Promise.all([a[0], b[0]]); } if (my === n) role = r; })();
-    priv.catch(() => {}).then(() => { ok(); changed(); }); }));
+    return priv.catch(() => {}).then(changed); };
+  const authReady = new Promise(ok => U.onAuthStateChanged(auth, u => { check(u).then(ok); }));
   const old = async b => { const d = JSON.parse(await (await fetch(OLD, { method: 'POST', body: JSON.stringify(b) })).text()); if (d.error) fail(d.error, d.code); return d; };
   const tours = () => [...parts].filter(([k]) => k[0] === 'T').sort((a, b) => a[1].n - b[1].n).map(([k]) => k.slice(2)), empty = () => !tours().length;
   const get = k => { const d = parts.get(k); return d ? JSON.parse(d.j) : k[0] === 'L' ? null : k[0] === 'T' ? { name: '', names: [], fx: [] } : []; };
@@ -80,9 +81,13 @@ export async function open(changed) {
     api: q => handle(q).catch(e => { if (typeof e.code === 'number') throw e; console.error(e); const c = String(e.code || ''); fail(c.includes('permission-denied') ? 'You do not have permission for this.' : c.includes('resource-exhausted') ? 'The app is very busy today. Trying again.' : 'No connection. Trying again.', c.includes('permission-denied') ? 403 : 500); }),
     user: () => user, login: async () => { if (user && role !== 'viewer') return role; await U.signInWithPopup(auth, Object.assign(new U.GoogleAuthProvider(), {})); await new Promise(r => setTimeout(r)); await priv.catch(() => {}); return role; }, signedIn: async () => { await authReady; await priv.catch(() => {}); return role; },
     // the admin password lives in Firebase. It opens the same admin account as Google sign in.
-    loginPw: async pw => { await U.signInWithEmailAndPassword(auth, ADMIN, pw); await new Promise(r => setTimeout(r)); await priv.catch(() => {}); return role; },
-    setPw: async pw => { if (role !== 'admin') fail('Not allowed', 403); const go = () => auth.currentUser.providerData.some(p => p.providerId === 'password') ? U.updatePassword(auth.currentUser, pw) : U.linkWithCredential(auth.currentUser, U.EmailAuthProvider.credential(ADMIN, pw));
-      try { await go(); } catch (e) { if (e.code !== 'auth/requires-recent-login') throw e; await U.reauthenticateWithPopup(auth.currentUser, new U.GoogleAuthProvider()); await go(); } },
+    // The first password ever typed makes the owner account. It can change nothing until its id is put in owner/admin from the Firebase console.
+    loginPw: async pw => { const no = e => { if (!/invalid-credential|wrong-password|user-not-found|invalid-login/.test(e.code)) throw e; };
+      let u = await U.signInWithEmailAndPassword(auth, OWNER, pw).catch(no); if (!u) u = await U.signInWithEmailAndPassword(auth, ADMIN, pw).catch(no);
+      if (!u) { if (pw.length < 10) fail('Wrong password', 401); await U.createUserWithEmailAndPassword(auth, OWNER, pw); await U.signOut(auth); return 'new'; }
+      await check(u.user); if (role !== 'admin') { await U.signOut(auth); return 'wait'; } return role; },
+    setPw: async pw => { if (role !== 'admin') fail('Not allowed', 403); const go = () => auth.currentUser.email === OWNER || auth.currentUser.providerData.some(p => p.providerId === 'password') ? U.updatePassword(auth.currentUser, pw) : U.linkWithCredential(auth.currentUser, U.EmailAuthProvider.credential(ADMIN, pw));
+      try { await go(); } catch (e) { if (e.code !== 'auth/requires-recent-login' || auth.currentUser.email === OWNER) throw e; await U.reauthenticateWithPopup(auth.currentUser, new U.GoogleAuthProvider()); await go(); } },
     logout: () => U.signOut(auth),
     needsImport: async () => { await start(); await priv; return role === 'admin' && empty(); },
     // copies everything from the Google Sheet once. The sheet itself is not changed.
