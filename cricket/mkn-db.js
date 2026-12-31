@@ -78,7 +78,7 @@ export async function open(changed) {
   }
   return {
     api: q => handle(q).catch(e => { if (typeof e.code === 'number') throw e; console.error(e); const c = String(e.code || ''); fail(c.includes('permission-denied') ? 'You do not have permission for this.' : c.includes('resource-exhausted') ? 'The app is very busy today. Trying again.' : 'No connection. Trying again.', c.includes('permission-denied') ? 403 : 500); }),
-    user: () => user, login: async () => { await U.signInWithPopup(auth, Object.assign(new U.GoogleAuthProvider(), {})); await new Promise(r => setTimeout(r)); await priv.catch(() => {}); return role; }, logout: () => U.signOut(auth),
+    user: () => user, login: async () => { if (user && role !== 'viewer') return role; await U.signInWithPopup(auth, Object.assign(new U.GoogleAuthProvider(), {})); await new Promise(r => setTimeout(r)); await priv.catch(() => {}); return role; }, logout: () => U.signOut(auth),
     needsImport: async () => { await start(); await priv; return role === 'admin' && empty(); },
     // copies everything from the Google Sheet once. The sheet itself is not changed.
     importOld: async key => { const d = await old({ a: 'get', have: {}, key }); if (key && d.role !== 'admin') fail('Wrong password', 403); if (!empty()) return 0; const b = F.writeBatch(db), at = Date.now(); let c = 0;

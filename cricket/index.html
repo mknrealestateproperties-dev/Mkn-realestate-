@@ -291,7 +291,7 @@ if(read('gcOld')){const b=document.createElement('button');b.type='button';b.id=
 if(read('gcKey')&&read('gcKey')!=='google'){put('gcOldKey',read('gcKey'));if(read('gcDirty')==='1'&&!read('gcOld'))put('gcOld',JSON.stringify({players,names,matches,L,TS:{cur:TS.cur,list:TS.list.map((t,i)=>i===TS.cur?snap():fill(t))}}));for(const k of ['gcKey','gcRole','gcDirty','gcBase'])put(k,'')}
 let key=read('gcKey'),role=key&&read('gcRole')||'viewer',S={},dirty=false,busy=false,applying=false,timer,loop,edits=0;
 if(key&&role!=='viewer'){try{S=JSON.parse(read('gcBase')||'{}')}catch(e){S={}}dirty=read('gcDirty')==='1'&&!!Object.keys(S).length;if(!dirty)S={}}
-const db=import('./mkn-db.js').then(m=>m.open(()=>{if(!dirty)setTimeout(tick)}));
+const db=import('./mkn-db.js?2').then(m=>m.open(()=>{if(!dirty)setTimeout(tick)}));
 async function call(b){const d=await Promise.race([db.then(x=>x.api(JSON.parse(J(b)))).then(x=>JSON.parse(J(x))),new Promise((x,no)=>setTimeout(()=>no(new Error('Slow internet')),45000))]);if(d.error){const e=new Error(d.error);e.code=d.code;throw e}return d}
 const chip=t=>q('syn').textContent=t;
 const mark=v=>{dirty=v;put('gcDirty',v?'1':'0')};
