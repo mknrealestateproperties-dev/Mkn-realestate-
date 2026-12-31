@@ -270,9 +270,9 @@ $('scope').onchange=$('sq').oninput=stats2;
 draw();
 </script>
 <style>
-body.viewer #scr,body.scorer #scr{display:none!important}body.viewer :is(#nt,#tn,#list details,#lv label,#lv select,#lv button,#lv .two,#lv p:has(>button),#lv h3~h3:not(.inn),#flb,#live>details,#addt,#nm,#auto,#clr,[data-dm],[data-fx],[data-del-t],[data-c],[data-dt],#rows select,#rows [data-del],#rows small+br,#add details,#fadd,#sched>label,#sched>.two,#dlp,.adm,#rows small+small,.adm2,#rows .ph small,#rows .ph br){display:none!important}
-body.scorer :is(#nt,#tn,#list details,#addt,#nm,#auto,#clr,[data-fx],[data-del-t],[data-c],[data-dt],#rows select,#rows [data-del],#add details,#fadd,#sched>label,#sched>.two,.adm,#rows .ph small,#rows .ph br){display:none!important}
-body.viewer .team input,body.scorer .team input,body.viewer #rows label,body.scorer #rows label{pointer-events:none}
+body.viewer #scr,body.scorer #scr{display:none!important}body.viewer :is(#nt,#tn,#list details,#lv label,#lv select,#lv button,#lv .two,#lv p:has(>button),#lv h3~h3:not(.inn),#flb,#live>details,#addt,#nm,#auto,#clr,[data-dm],[data-fx],[data-del-t],[data-c]:not(.cap),[data-dt],#rows select,#rows [data-del],#rows small+br,#add details,#fadd,#sched>label,#sched>.two,#dlp,.adm,#rows small+small,.adm2,#rows .ph small,#rows .ph br){display:none!important}
+body.scorer :is(#nt,#tn,#list details,#addt,#nm,#auto,#clr,[data-fx],[data-del-t],[data-c]:not(.cap),[data-dt],#rows select,#rows [data-del],#add details,#fadd,#sched>label,#sched>.two,.adm,#rows .ph small,#rows .ph br){display:none!important}
+body:is(.viewer,.scorer) [data-c],body.viewer .team input,body.scorer .team input,body.viewer #rows label,body.scorer #rows label{pointer-events:none}
 </style>
 <style>
 #net{position:absolute;top:14px;right:12px;z-index:15;text-align:right}#net button{padding:8px 11px;font-size:13px}
@@ -356,6 +356,15 @@ q('rb').onclick=async()=>{q('rb').disabled=true;q('rm').textContent='Please wait
 const u=new URLSearchParams(location.search);
 if(role==='viewer')document.body.classList.add('loading');ui();tick();
 if(cfg.register||u.get('page')==='register')openReg(cfg.tour||u.get('t'))})();
+</script>
+<script>
+/* CPL 2027 team list: the admin adds it with one tap. The old CPL tournament is not changed. */
+(()=>{const T=[["M. Sreen", "Krishna", "Vikram Hyd", "Sai", "Sakya", "Shiva V", "Praveen Lal", "Pandari", "Yogi PGT", "Sampuran", "J Chinna", "S Rohin", "R Vishal", "M Tharun"], ["V. Devidas", "Rajesh", "Shashi", "Vamshi", "Sonu", "V Santosh", "Munna", "Akhil PGT", "Uma Mahesh", "V Charank", "J Gopi", "Kumar", "M Akshay", "Gorya"], ["M. Santosh", "B Suman", "Akash PGT", "Sinya J", "Rahul", "Naresh PGT", "V Srikankath", "Bansilal", "M Navya", "Life Boye", "M Mahender", "J Chitti / Bangaram", "Bablu Rathod"], ["V. Shivakumar", "Sagya", "M Mahesh", "Mahipal", "Vijju", "M Yamuna", "J Sudheer Lal", "M Vikram", "Ch Durga", "M Arun", "Roshaiya", "B Savi", "M Srikanth"], ["M. Nari", "Jaipal", "Bablu", "Sunil", "Mahesh PGT", "Arjun", "M Naveen", "M Charan", "Shiva Kumar", "M Raja", "Alludu C Nu", "M Jawahar", "Pradeep"], ["M. Vinod PGT", "Praveen", "Tapesh PGT", "Veeru", "Smith", "Nithin", "Battaro Naveen", "Jairam", "GandliY", "S Yosesh", "R Jagadish", "Akash Pollard", "J Vijay", "M Vicky"]],M={"Vikram Hyd": "Vikram Rathod HYD", "Shiva V": "Shiva v", "Sampuran": "M Sampurna Nayak", "S Rohin": "S Rohin", "R Vishal": "R vishal", "M Tharun": "M Tarun", "Rajesh": "Rajesh Rathod", "Shashi": "V Shashi", "Vamshi": "Vamshi", "Sonu": "Megavath Sonu", "V Charank": "V Charan boy", "V Srikankath": "V Srikanth", "Bansilal": "M Bansilal", "M Navya": "Navya", "Bablu Rathod": "Bablu Rathod", "J Sudheer Lal": "Sudheer lal", "Jaipal": "Varthya jaipal", "Sunil": "Sunil Rathod", "M Naveen": "M NAVEEN", "Pradeep": "R pradeep", "Veeru": "B ViRU", "S Yosesh": "S Yogesh naik", "R Jagadish": "R jagadeesh", "Akash Pollard": "M Akash pollard"},N='CPL 2027',low=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
+const b=document.createElement('button');b.type='button';b.id='c27';b.className='main';b.hidden=true;b.style.cssText='width:100%;margin:0 0 16px;padding:14px;font-size:16px';b.textContent='➕ Add CPL 2027 (6 teams, 81 players)';$('add').prepend(b);
+const show=()=>{b.hidden=!document.getElementById('lg').textContent.includes('(admin)')||TS.list.some(t=>t.name===N)},d0=draw;draw=function(){d0();show()};
+b.onclick=()=>{if(TS.list.some(t=>t.name===N))return show();TS.list[TS.cur]=snap();const old=TS.list.find(t=>t.name==='CPL'),was=n=>M[n]&&old&&(old.players||[]).find(p=>low(p.name)===low(M[n]));
+const P=T.flatMap((l,i)=>l.map((n,j)=>{const o=was(n)||{},p={id:newId(),name:n,phone:o.phone||'',role:o.role||'Not known',skill:o.skill||3,team:i};if(o.photo)p.photo=o.photo;if(!j)p.cap=true;return p}));
+TS.list.push({id:newId(),name:N,names:T.map((x,i)=>'Team '+(i+1)),players:P,matches:[],fx:[],live:null});openT(TS.list.length-1);show();toast('CPL 2027 added with 6 teams');document.querySelector('nav [data-t=teams]').click()}})();
 </script>
 <style>body.loading #up,body.loading #folders{visibility:hidden;height:0;overflow:hidden}body.loading #add::before{content:"Loading matches...";display:block;padding:10px 0}</style>
 </body></html>
